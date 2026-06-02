@@ -26,6 +26,7 @@ docker run -it msight_base
 ## 🛠️ Developers
 
 - Rusheng Zhang (rushengz@umich.edu)
+- Tinghan Wang (tinghanw@umich.edu)
 
 ## 📧 Contact
 
