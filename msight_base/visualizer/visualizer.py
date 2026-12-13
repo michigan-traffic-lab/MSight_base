@@ -233,7 +233,8 @@ class Visualizer:
         self.traj_alpha *= 0.95
 
         # draw trajectory
-        for v in self.traj_manager.last_frame:
+        # no frame yet when every list so far was empty (a tracker confirms tracks only after some frames)
+        for v in (self.traj_manager.last_frame if self.traj_manager.frames else []):
             pt_map = self._world2pxl([v.x, v.y])
             v_ = v.prev
             if v_ is None:

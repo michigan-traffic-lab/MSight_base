@@ -26,7 +26,60 @@ class RoadUserPoint:
                  conf_int_2sigma=None,
                  conf_int_vel_2sigma=None,
                  heading_confidence=None,
-                 yaw_rate=None):
+                 yaw_rate=None,
+                 position_cov=None,
+                 source_sensor=None,
+                 fuser_id=None,
+                 velocity=None,
+                 velocity_cov=None,
+                 footprint=None,
+                 lat=None,
+                 lon=None):
+        """One road user at one time. Fields nobody has measured are None.
+
+        Frames and units: every metric quantity (speed, sizes, covariances, velocity) is in metres and seconds, axes
+        east / north; angles are degrees.
+
+        Identity and time
+        :param timestamp: capture time of the data the point comes from, seconds since the epoch
+        :param frame_step: index of its frame in a trajectory manager
+        :param traj_id: track id, given by a tracker; one road user keeps it over time
+        :param fuser_id: the fuser's id of the object, stable while the fuser keeps it (before tracking)
+        :param category: RoadUserCategory
+        :param confidence: 0 .. 1, how sure the producer is that this is a road user (a detector's score)
+
+        Position
+        :param lat, lon: the position, WGS84 degrees. New code reads the geographic position here
+        :param x, y: the position in the frame its pipeline works in. The vision pipeline writes WGS84 degrees,
+            x = latitude and y = longitude, the same values as lat / lon (its trackers, viewers and the SDSM encoder
+            read them so); pipelines in a local or UTM frame (3D) write metres. (Planned: once every reader of the
+            vision pipeline's x / y uses lat / lon, x / y become UTM metres computed from lat / lon.)
+        :param position_cov: 2 x 2 covariance of the position, m^2, axes east / north:
+            [[var_east, cov], [cov, var_north]]. The uncertainty of this point's position as a measurement
+        :param conf_int_2sigma: one number for the same uncertainty, metres: 2 sigma along the worst direction
+            (2 * sqrt of the largest eigenvalue of position_cov)
+
+        Motion
+        :param speed: metres / second, >= 0
+        :param heading: direction of travel, degrees clockwise from north: 0 north, 90 east, 180 south, -90 west
+            (the state estimator's convention, in (-180, 180]); None when unknown (e.g. standing still)
+        :param velocity: [east, north] metres / second; speed and heading in one vector (defined at any speed)
+        :param velocity_cov: 2 x 2 covariance of velocity, (m/s)^2, axes east / north
+        :param conf_int_vel_2sigma: one number for the speed's uncertainty, m/s: 2 sigma
+        :param heading_confidence, yaw_rate, acceleration, turning_signal: not defined yet (no MSight code sets them)
+
+        Shape
+        :param length, width: metres, of the ground footprint (length along the vehicle's axis); height: metres
+        :param footprint: the outline of the road user on the ground, [[lat, lon], ...] in order around it (4 corners
+            for a vehicle); None for a road user without one (a pedestrian)
+        :param poly_box: not defined yet (no MSight code sets it)
+
+        Sources
+        :param sensor_data: {sensor name: that sensor's own data for this road user}; image trackers read
+            sensor_data[sensor]["box"] (x1, y1, x2, y2 in that sensor's image)
+        :param source_sensor: the sensor whose detection the position mainly follows (a key of sensor_data)
+        :param map_info, behaviors: map matching and behaviour labels
+        """
         self._timestamp = timestamp
         self._frame_step = frame_step
         self.x = x
@@ -53,6 +106,14 @@ class RoadUserPoint:
         self.conf_int_vel_2sigma = conf_int_vel_2sigma
         self.heading_confidence = heading_confidence
         self.yaw_rate = yaw_rate
+        self.position_cov = position_cov
+        self.source_sensor = source_sensor
+        self.fuser_id = fuser_id
+        self.velocity = velocity
+        self.velocity_cov = velocity_cov
+        self.footprint = footprint
+        self.lat = lat
+        self.lon = lon
 
         ## this is used to store the id when the object's trajectory is not yet created or assigned
         self._traj_id = traj_id
@@ -121,7 +182,15 @@ class RoadUserPoint:
             conf_int_2sigma=object_dict.get('conf_int_2sigma', None),
             conf_int_vel_2sigma=object_dict.get('conf_int_vel_2sigma', None),
             heading_confidence=object_dict.get('heading_confidence', None),
-            yaw_rate=object_dict.get('yaw_rate', None)
+            yaw_rate=object_dict.get('yaw_rate', None),
+            position_cov=object_dict.get('position_cov', None),
+            source_sensor=object_dict.get('source_sensor', None),
+            fuser_id=object_dict.get('fuser_id', None),
+            velocity=object_dict.get('velocity', None),
+            velocity_cov=object_dict.get('velocity_cov', None),
+            footprint=object_dict.get('footprint', None),
+            lat=object_dict.get('lat', None),
+            lon=object_dict.get('lon', None)
         )
 
     def to_dict(self):
@@ -148,6 +217,14 @@ class RoadUserPoint:
             'conf_int_vel_2sigma': self.conf_int_vel_2sigma,
             'heading_confidence': self.heading_confidence,
             'yaw_rate': self.yaw_rate,
+            'position_cov': self.position_cov,
+            'source_sensor': self.source_sensor,
+            'fuser_id': self.fuser_id,
+            'velocity': self.velocity,
+            'velocity_cov': self.velocity_cov,
+            'footprint': self.footprint,
+            'lat': self.lat,
+            'lon': self.lon,
         }
 
     def __repr__(self):
