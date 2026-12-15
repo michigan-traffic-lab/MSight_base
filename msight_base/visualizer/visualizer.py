@@ -215,7 +215,7 @@ class Visualizer:
             # box unavailiable, draw a circle instead
             self._draw_vehicle_as_point(vis, ptc, color)
 
-            if show_heading:
+            if show_heading and v.heading is not None:     # a new or standing track may have no heading yet
                 self._draw_vehicle_heading_as_arrow(vis, ptc, v.heading, color)
 
             # print vehicle info beside box
